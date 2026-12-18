@@ -1,0 +1,235 @@
+/* Propojení: záložky, formulář odběratele, vystavení, tisk. */
+(function (App) {
+  'use strict';
+
+  const P = App.penize;
+  const $ = function (id) { return document.getElementById(id); };
+
+  let doklad = null;
+  let zArchivu = false;   // v záložce Doklad je vykreslená faktura z archivu
+
+  /* ---------- záložky ---------- */
+
+  function prepni(jmeno, bezPrekresleni) {
+    ['form', 'nahled', 'archiv', 'nastaveni'].forEach(function (n) {
+      $('s-' + n).hidden = (n !== jmeno);
+      $('t-' + n).setAttribute('aria-selected', String(n === jmeno));
+    });
+    if (jmeno === 'nahled' && !bezPrekresleni) nahled();
+    if (jmeno === 'archiv') App.archiv.vykresli();
+    window.scrollTo(0, 0);
+  }
+
+  function nahled() {
+    zArchivu = false;
+    sesbirej();
+    App.doklad.vykresli($('doklad'), App.doklad.zDraftu(doklad, App.ulozeni.nastaveni()));
+    $('dokladZdroj').textContent = 'Rozepsaná faktura — číslo dostane až po vystavení.';
+  }
+
+  /* ---------- formulář ---------- */
+
+  function naplnFormular() {
+    $('odbJmeno').value = doklad.odbJmeno;
+    $('odbAdresa').value = doklad.odbAdresa;
+    $('ico').value = doklad.odbIco;
+    $('uhrada').value = doklad.uhrada;
+    $('vystaveno').value = doklad.vystaveno;
+    $('plneni').value = doklad.plneni;
+    $('splatnost').value = doklad.splatnost;
+    $('poznamka').value = doklad.poznamka;
+    $('zaokrouhlit').checked = !!doklad.zaokrouhlit;
+    App.polozky.nastavDoklad(doklad);
+    App.polozky.vykresli();
+    prepocti();
+  }
+
+  function sesbirej() {
+    doklad.odbJmeno = $('odbJmeno').value;
+    doklad.odbAdresa = $('odbAdresa').value;
+    doklad.odbIco = $('ico').value;
+    doklad.uhrada = $('uhrada').value;
+    doklad.vystaveno = $('vystaveno').value;
+    doklad.plneni = $('plneni').value;
+    doklad.splatnost = $('splatnost').value;
+    doklad.poznamka = $('poznamka').value;
+    doklad.zaokrouhlit = $('zaokrouhlit').checked;
+  }
+
+  function prepocti() {
+    sesbirej();
+    const pocet = App.faktura.vyplnenePolozky(doklad).length;
+    $('barTotal').innerHTML = P.esc(P.kc(App.faktura.celkem(doklad)))
+      + '<small>' + P.esc(P.polozek(pocet)) + '</small>';
+    const pristi = App.cislovani.nahledHlavni()
+      + (doklad.uhrada === 'hotově' ? ' (' + App.cislovani.nahledHotovost() + ')' : '');
+    $('pristiCislo').textContent = pristi;
+    $('pristiCisloPole').value = pristi + ' — po vystavení';
+    $('hdrCislo').textContent = 'rozepsaná';
+    App.ulozeni.ulozDraft(doklad);
+  }
+
+  /* ---------- odběratel ---------- */
+
+  function vyplnZakaznika(z) {
+    $('odbJmeno').value = z.jmeno;
+    $('odbAdresa').value = z.adresa || '';
+    $('ico').value = z.ico || '';
+    aresHlaska('');
+    prepocti();
+  }
+
+  function aresHlaska(text, typ) {
+    const e = $('aresMsg');
+    e.textContent = text;
+    e.className = 'note' + (typ ? ' ' + typ : '');
+  }
+
+  async function nactiAres() {
+    aresHlaska('Hledám v ARES…');
+    try {
+      const vysledek = await App.ares.najdi($('ico').value);
+      if (vysledek.jmeno) $('odbJmeno').value = vysledek.jmeno;
+      if (vysledek.adresa) $('odbAdresa').value = vysledek.adresa;
+      aresHlaska('Načteno z ARES.', 'ok');
+      prepocti();
+    } catch (chyba) {
+      aresHlaska(chyba.message, 'err');
+    }
+  }
+
+  /* ---------- vystavení ---------- */
+
+  async function vystav() {
+    sesbirej();
+    let ulozena;
+    try {
+      ulozena = App.faktura.vystav(doklad, App.ulozeni.nastaveni());
+    } catch (chyba) {
+      prepni('form');
+      aresHlaska(chyba.message, 'err');
+      await App.dialog.zprava('Fakturu nelze vystavit.\n\n' + chyba.message);
+      return;
+    }
+    App.ulozeni.smazDraft();
+    doklad = App.faktura.novy();
+    naplnFormular();
+    App.archiv.vykresli();
+    App.archiv.zobraz(ulozena.id);
+    App.dialog.zprava('Faktura ' + App.cislovani.plne(ulozena.cislo, ulozena.cisloHotovost)
+      + ' vystavena a uložena do archivu.');
+  }
+
+  async function novaFaktura() {
+    sesbirej();
+    const neprazdna = App.faktura.vyplnenePolozky(doklad).length || String(doklad.odbJmeno).trim();
+    if (neprazdna && !await App.dialog.potvrd(
+      'Zahodit rozepsanou fakturu?\n\nNebyla vystavena, takže se nikam neuloží.',
+      'Zahodit', true)) return;
+    App.ulozeni.smazDraft();
+    doklad = App.faktura.novy();
+    naplnFormular();
+    prepni('form');
+  }
+
+  function zKopie(novy) {
+    doklad = novy;
+    naplnFormular();
+    prepni('form');
+  }
+
+  /* ---------- start ---------- */
+
+  function start() {
+    App.ulozeni.prevedStaraData();
+    doklad = App.ulozeni.draft() || App.faktura.novy();
+    if (!Array.isArray(doklad.polozky) || !doklad.polozky.length) {
+      doklad.polozky = [App.faktura.prazdnaPolozka()];
+    }
+
+    document.getElementById('mj-volby').innerHTML =
+      App.polozky.MJ.map(function (m) { return '<option value="' + m + '">'; }).join('');
+
+    App.polozky.init(doklad, prepocti);
+    App.zakaznici.init(vyplnZakaznika);
+    App.archiv.init(zKopie);
+
+    naplnFormular();
+    App.zakaznici.vykresli();
+    App.polozky.vykresliCenik();
+    App.nastaveni.naplnFormular();
+
+    ['odbJmeno', 'odbAdresa', 'ico', 'uhrada', 'vystaveno', 'plneni',
+      'splatnost', 'poznamka', 'zaokrouhlit'].forEach(function (id) {
+      $(id).addEventListener('input', prepocti);
+      $(id).addEventListener('change', prepocti);
+    });
+
+    document.querySelectorAll('button[data-mic]').forEach(function (b) {
+      App.hlas.pripoj(b, $(b.dataset.mic));
+    });
+    if (!App.hlas.dostupne()) {
+      App.hlas.stav('Diktování tenhle prohlížeč neumí. Použijte mikrofon na klávesnici.');
+    }
+
+    App.nastaveni.OBRAZKY.forEach(function (par) {
+      $('f-' + par[0]).addEventListener('change', function () {
+        App.nastaveni.nahraj(this, par[0]);
+      });
+    });
+
+    vazby();
+    prepocti();
+  }
+
+  function vazby() {
+    const klik = {
+      't-form': function () { prepni('form'); },
+      't-nahled': function () { prepni('nahled'); },
+      't-archiv': function () { prepni('archiv'); },
+      't-nastaveni': function () { prepni('nastaveni'); },
+      'bNovaFaktura': novaFaktura,
+      'bPridejPolozku': function () { App.polozky.pridej(); },
+      'bAres': nactiAres,
+      'bUlozZakaznika': function () {
+        const v = App.zakaznici.uloz($('odbJmeno').value, $('odbAdresa').value, $('ico').value);
+        aresHlaska(v.zprava, v.ok ? 'ok' : 'err');
+      },
+      'bVycisti': function () {
+        $('odbJmeno').value = ''; $('odbAdresa').value = ''; $('ico').value = '';
+        aresHlaska(''); prepocti();
+      },
+      'bNahled': function () { prepni('nahled'); },
+      'bVystav': vystav,
+      'bTisk': function () {
+        if (!zArchivu) nahled();
+        setTimeout(function () {
+          try {
+            window.print();
+          } catch (e) {
+            App.dialog.zprava('Tisk v tomhle náhledu nejde spustit.\n\n'
+              + 'Funguje v aplikaci přidané na plochu. Tam dejte Tisk a vyberte tiskárnu, '
+              + 'nebo „Uložit jako PDF".');
+          }
+        }, 120);
+      },
+      'bUlozNastaveni': function () {
+        if (App.nastaveni.ulozZFormulare()) App.nastaveni.hlaska('Uloženo.', 'ok');
+      },
+      'bZalohuj': App.nastaveni.zalohuj,
+      'bObnov': function () { $('f-zaloha').click(); },
+      'bSmazVse': App.nastaveni.smazVse
+    };
+    Object.keys(klik).forEach(function (id) {
+      const prvek = $(id);
+      if (prvek) prvek.addEventListener('click', klik[id]);
+    });
+    $('f-zaloha').addEventListener('change', function () {
+      App.nastaveni.obnovZeSouboru(this);
+    });
+    $('t-nahled').addEventListener('click', function () { zArchivu = false; });
+  }
+
+  App.app = { prepni: function (j, b) { if (b) zArchivu = true; prepni(j, b); }, start: start };
+  document.addEventListener('DOMContentLoaded', start);
+})(window.App = window.App || {});

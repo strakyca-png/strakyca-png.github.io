@@ -1,0 +1,200 @@
+/* Faktura – pila · vzhled aplikace */
+
+:root{
+  --paper:#f6f7f6;
+  --card:#ffffff;
+  --ink:#141a18;
+  --ink-2:#4d5a55;
+  --line:#ccd4d0;
+  --field:#eef1ef;
+  --accent:#8a5a20;
+  --accent-ink:#ffffff;
+  --danger:#8c2f2f;
+  --ok:#1f5c3d;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+:root:not([data-theme="light"]){
+  @media (prefers-color-scheme: dark){
+    --paper:#111614; --card:#19201d; --ink:#e9edea; --ink-2:#a3b0ab;
+    --line:#2f3a36; --field:#212a27; --accent:#c08a45; --accent-ink:#161210;
+    --danger:#e08585; --ok:#7fc39c;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#111614; --card:#19201d; --ink:#e9edea; --ink-2:#a3b0ab;
+  --line:#2f3a36; --field:#212a27; --accent:#c08a45; --accent-ink:#161210;
+  --danger:#e08585; --ok:#7fc39c;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px 104px}
+
+header.top{
+  position:sticky;top:env(safe-area-inset-top,0px);z-index:20;
+  background:var(--paper);border-bottom:1px solid var(--line);
+  margin:0 -14px 14px;padding:10px 14px 0;
+}
+.title{font-size:15px;font-weight:600;letter-spacing:.01em;margin:0 0 8px}
+.title span{color:var(--ink-2);font-weight:400}
+nav{display:flex;gap:2px}
+nav button{
+  flex:1;background:none;border:0;border-bottom:3px solid transparent;
+  color:var(--ink-2);font:inherit;font-weight:600;font-size:15px;
+  padding:9px 2px 8px;cursor:pointer;
+}
+nav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+
+section[hidden]{display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+.card h2{font-size:13px;font-weight:700;margin:0 0 10px;color:var(--ink-2)}
+label{display:block;font-size:13px;color:var(--ink-2);margin:10px 0 4px}
+label:first-of-type{margin-top:0}
+input,textarea,select{
+  width:100%;background:var(--field);color:var(--ink);
+  border:1px solid var(--line);border-radius:8px;padding:11px 10px;font:inherit;
+}
+textarea{resize:vertical;min-height:72px}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+input[readonly]{opacity:.75}
+.row{display:flex;gap:8px}
+.row>*{flex:1;min-width:0}
+.inline{display:flex;align-items:center;gap:8px;margin-top:12px}
+.inline input{width:auto}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  background:var(--field);color:var(--ink);border:1px solid var(--line);
+  border-radius:8px;padding:11px 12px;font:inherit;font-weight:600;cursor:pointer;
+}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.btn.ghost{background:none}
+.btn.small{padding:7px 9px;font-size:14px;font-weight:500}
+.btn.wide{width:100%}
+.btn[disabled]{opacity:.45;cursor:default}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.note{font-size:13px;color:var(--ink-2);margin:8px 0 0}
+.note.err{color:var(--danger)}
+.note.ok{color:var(--ok)}
+
+.item{border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px;background:var(--field)}
+.item .head{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.item .grid{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:6px}
+.item .grid label{margin:0 0 3px;font-size:11px}
+.item .sum{text-align:right;font-size:13px;color:var(--ink-2);margin-top:8px;font-variant-numeric:tabular-nums}
+.x{background:none;border:0;color:var(--danger);font-size:22px;line-height:1;padding:4px 8px;cursor:pointer}
+
+/* diktování */
+.sfield{position:relative;flex:1;display:block}
+.sfield input,.sfield textarea{padding-right:52px}
+.mic{
+  position:absolute;right:6px;top:6px;width:40px;height:40px;border-radius:50%;
+  background:var(--card);border:1px solid var(--line);color:var(--ink);
+  font-size:19px;line-height:1;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;padding:0;
+}
+.mic:active{background:var(--field)}
+.mic.rec{background:var(--danger);border-color:transparent;color:#fff;animation:tep 1s ease-in-out infinite}
+@keyframes tep{50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){.mic.rec{animation:none}}
+.mic.skryt{display:none}
+.item .sfield .mic{width:34px;height:34px;font-size:16px;right:4px;top:4px}
+.item .sfield input{padding-right:44px}
+#micStav{font-size:13px;color:var(--ink-2);margin:6px 0 0;min-height:18px}
+#micStav.err{color:var(--danger)}
+#micStav.rec{color:var(--danger);font-weight:600}
+
+/* čipy: zákazníci a ceník */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:flex;align-items:center;gap:4px;background:var(--field);border:1px solid var(--line);border-radius:999px;padding:6px 6px 6px 12px}
+.chip button.pick{background:none;border:0;font:inherit;color:var(--ink);cursor:pointer;padding:0;text-align:left}
+.chip button.pick small{display:block;font-size:11px;color:var(--ink-2)}
+.chip button.del{background:none;border:0;color:var(--ink-2);cursor:pointer;font-size:16px;line-height:1;padding:0 4px}
+
+.thumb{display:flex;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap}
+.thumb img{max-height:60px;max-width:150px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px}
+
+/* archiv */
+.zaznam{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px;background:var(--field)}
+.zaznam .hlavni{flex:1;min-width:0}
+.zaznam .cis{font-weight:700;font-variant-numeric:tabular-nums}
+.zaznam .kdo{font-size:14px}
+.zaznam .kdy{font-size:12px;color:var(--ink-2)}
+.zaznam .castka{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.zaznam.storno{opacity:.55}
+.zaznam.storno .cis::after{content:" · STORNO";color:var(--danger);font-size:12px}
+.zaznam .akce{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+
+.bar{
+  position:fixed;left:0;right:0;bottom:0;z-index:30;
+  background:var(--card);border-top:1px solid var(--line);
+  padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));
+  display:flex;gap:8px;align-items:center;
+}
+.bar .total{flex:1;font-weight:700;font-variant-numeric:tabular-nums}
+.bar .total small{display:block;font-weight:400;font-size:12px;color:var(--ink-2)}
+
+/* ---- tiskový doklad ---- */
+.paper{background:#fff;color:#000;border-radius:10px;padding:22px;border:1px solid var(--line)}
+.paper *{color:#000}
+.fak-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:2px solid #000;padding-bottom:10px}
+.fak-head h1{font-size:22px;margin:0 0 2px;letter-spacing:.02em}
+.fak-head .cislo{font-size:15px;font-variant-numeric:tabular-nums}
+.fak-logo{max-height:70px;max-width:180px}
+.razitko-storno{color:var(--danger);font-weight:700;letter-spacing:.08em;margin-top:4px}
+.strany{display:flex;gap:18px;margin-top:16px}
+.strany>div{flex:1;min-width:0}
+.strany h3{font-size:11px;margin:0 0 5px;color:#555;font-weight:600}
+.strany .jm{font-weight:700}
+.strany p{margin:0;white-space:pre-line;font-size:14px;line-height:1.35}
+.meta{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:16px;font-size:13px}
+.meta b{font-weight:600}
+table.pol{width:100%;border-collapse:collapse;margin-top:16px;font-size:14px}
+table.pol th{text-align:left;font-size:11px;color:#555;border-bottom:1px solid #000;padding:0 4px 5px}
+table.pol td{padding:7px 4px;border-bottom:1px solid #ddd;vertical-align:top}
+table.pol .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.celkem{display:flex;justify-content:flex-end;gap:16px;align-items:baseline;margin-top:14px;font-size:19px;font-weight:700}
+.celkem span{font-variant-numeric:tabular-nums}
+.celkem.lehky{font-size:14px;font-weight:400;margin-top:10px}
+.dph{margin-top:10px;font-size:13px;font-weight:600}
+.pozn{margin-top:12px;font-size:13px;white-space:pre-line}
+.rejstrik{margin-top:10px;font-size:12px;color:#555}
+.podpis{display:flex;justify-content:flex-end;gap:26px;margin-top:34px;text-align:center}
+.podpis figure{margin:0;width:170px}
+.podpis img{max-height:85px;max-width:170px;display:block;margin:0 auto 4px}
+.podpis .line{border-top:1px solid #000;padding-top:4px;font-size:11px;color:#555}
+.podpis .space{height:85px}
+
+@media print{
+  @page{size:A4;margin:14mm}
+  :root{padding:0}
+  body{background:#fff}
+  header.top,nav,.bar,.noprint{display:none !important}
+  .wrap{max-width:none;padding:0;margin:0}
+  section[hidden]{display:none}
+  .paper{border:0;border-radius:0;padding:0}
+  table.pol td{border-bottom:1px solid #999}
+}
+
+/* ---- dialogy ---- */
+.dlg-kryt{
+  position:fixed;inset:0;z-index:60;
+  background:rgba(0,0,0,.45);
+  display:flex;align-items:center;justify-content:center;
+  padding:20px;
+}
+.dlg{
+  background:var(--card);color:var(--ink);
+  border:1px solid var(--line);border-radius:12px;
+  padding:18px;max-width:420px;width:100%;
+  box-shadow:0 10px 40px rgba(0,0,0,.3);
+}
+.dlg-text{margin:0 0 16px;white-space:pre-line;line-height:1.5}
+.dlg-btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.dlg-btns .btn{flex:1 1 auto;min-width:120px}
+.dlg-btns .btn.nebezpecne{background:var(--danger);color:#fff;border-color:transparent}

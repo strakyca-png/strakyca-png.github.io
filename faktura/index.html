@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Faktura – pila</title>
+<meta name="description" content="Fakturace pro pilu. Funguje bez signálu.">
+<meta name="theme-color" content="#8a5a20">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <p class="title">Faktura <span id="hdrCislo"></span></p>
+  <nav role="tablist">
+    <button role="tab" type="button" id="t-form" aria-selected="true">Zadání</button>
+    <button role="tab" type="button" id="t-nahled" aria-selected="false">Doklad</button>
+    <button role="tab" type="button" id="t-archiv" aria-selected="false">Archiv</button>
+    <button role="tab" type="button" id="t-nastaveni" aria-selected="false">Nastavení</button>
+  </nav>
+</header>
+
+<!-- ======================= ZADÁNÍ ======================= -->
+<section id="s-form">
+
+  <div class="card">
+    <h2>Odběratel</h2>
+    <div id="zakaznici" class="chips"></div>
+
+    <label for="ico">IČO (nepovinné, potřebuje signál)</label>
+    <div class="row">
+      <input id="ico" inputmode="numeric" autocomplete="off" placeholder="např. 25596641">
+      <button class="btn small" type="button" id="bAres" style="flex:0 0 auto">Načíst z ARES</button>
+    </div>
+    <p id="aresMsg" class="note"></p>
+
+    <label for="odbJmeno">Jméno / firma</label>
+    <span class="sfield">
+      <input id="odbJmeno" placeholder="Jan Novák">
+      <button class="mic" type="button" data-mic="odbJmeno" aria-label="Nadiktovat jméno">🎤</button>
+    </span>
+
+    <label for="odbAdresa">Adresa</label>
+    <span class="sfield">
+      <textarea id="odbAdresa" placeholder="Chocnějovice 12&#10;463 45 Mnichovo Hradiště"></textarea>
+      <button class="mic" type="button" data-mic="odbAdresa" aria-label="Nadiktovat adresu">🎤</button>
+    </span>
+    <p id="micStav"></p>
+
+    <div class="btns">
+      <button class="btn small" type="button" id="bUlozZakaznika">Uložit zákazníka</button>
+      <button class="btn small ghost" type="button" id="bVycisti">Vymazat pole</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Ceník — jedním klepnutím</h2>
+    <div id="cenik" class="chips"></div>
+    <p id="cenikStav" class="note"></p>
+  </div>
+
+  <div class="card">
+    <h2>Položky</h2>
+    <datalist id="mj-volby"></datalist>
+    <div id="polozky"></div>
+    <button class="btn wide" type="button" id="bPridejPolozku">Přidat položku</button>
+  </div>
+
+  <div class="card">
+    <h2>Doklad</h2>
+    <label for="uhrada">Úhrada</label>
+    <select id="uhrada">
+      <option>hotově</option>
+      <option>převodem</option>
+    </select>
+
+    <div class="row">
+      <div>
+        <label for="vystaveno">Vystaveno</label>
+        <input id="vystaveno" type="date">
+      </div>
+      <div>
+        <label for="plneni">Datum plnění</label>
+        <input id="plneni" type="date">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="splatnost">Splatnost</label>
+        <input id="splatnost" type="date">
+      </div>
+      <div>
+        <label for="pristiCisloPole">Číslo faktury</label>
+        <input id="pristiCisloPole" readonly value="přidělí vystavení">
+      </div>
+    </div>
+
+    <label for="poznamka">Poznámka</label>
+    <span class="sfield">
+      <textarea id="poznamka" placeholder="Rozměry, dohoda o odvozu, …"></textarea>
+      <button class="mic" type="button" data-mic="poznamka" aria-label="Nadiktovat poznámku">🎤</button>
+    </span>
+
+    <label class="inline" for="zaokrouhlit">
+      <input type="checkbox" id="zaokrouhlit" checked> Zaokrouhlit na celé koruny
+    </label>
+
+    <p class="note">Příští číslo bude <b id="pristiCislo">—</b>. Přidělí se až při vystavení,
+      takže rozepsaná a zahozená faktura řadu neprohoří.</p>
+
+    <div class="btns">
+      <button class="btn" type="button" id="bNovaFaktura">Zahodit a začít znovu</button>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= DOKLAD ======================= -->
+<section id="s-nahled" hidden>
+  <p class="note noprint" id="dokladZdroj"></p>
+  <div class="paper" id="doklad"></div>
+</section>
+
+<!-- ======================= ARCHIV ======================= -->
+<section id="s-archiv" hidden>
+  <div class="card">
+    <h2>Vystavené faktury</h2>
+    <div id="archiv"></div>
+  </div>
+</section>
+
+<!-- ===================== NASTAVENÍ ====================== -->
+<section id="s-nastaveni" hidden>
+  <div class="card">
+    <h2>Dodavatel — vaše hlavička</h2>
+    <label for="dod_jmeno">Jméno / název</label>
+    <input id="dod_jmeno" placeholder="Pila Vystrkov – Pavel Straka">
+    <label for="dod_adresa">Adresa</label>
+    <textarea id="dod_adresa" placeholder="Vystrkov 1&#10;000 00 Obec"></textarea>
+    <div class="row">
+      <div>
+        <label for="dod_ico">IČO</label>
+        <input id="dod_ico" inputmode="numeric">
+      </div>
+      <div>
+        <label for="dod_tel">Telefon</label>
+        <input id="dod_tel" inputmode="tel">
+      </div>
+    </div>
+    <label for="dod_ucet">Číslo účtu (pro platbu převodem)</label>
+    <input id="dod_ucet" placeholder="123456789/0800">
+    <label for="dod_dph">Věta o DPH</label>
+    <input id="dod_dph" placeholder="Nejsem plátcem DPH.">
+    <label for="dod_rejstrik">Údaj o zápisu v rejstříku</label>
+    <input id="dod_rejstrik" placeholder="Zapsán v živnostenském rejstříku.">
+    <div class="btns">
+      <button class="btn primary" type="button" id="bUlozNastaveni">Uložit nastavení</button>
+    </div>
+    <p id="nastStav" class="note"></p>
+  </div>
+
+  <div class="card">
+    <h2>Obrázky</h2>
+    <p class="note">PNG s průhledným pozadím. Ukládají se jen do tohoto telefonu.</p>
+    <label for="f-logo">Logo do hlavičky</label>
+    <input type="file" id="f-logo" accept="image/*">
+    <div class="thumb" id="th-logo"></div>
+    <label for="f-razitko">Razítko</label>
+    <input type="file" id="f-razitko" accept="image/*">
+    <div class="thumb" id="th-razitko"></div>
+    <label for="f-podpis">Podpis</label>
+    <input type="file" id="f-podpis" accept="image/*">
+    <div class="thumb" id="th-podpis"></div>
+  </div>
+
+  <div class="card">
+    <h2>Záloha</h2>
+    <p class="note">Data žijí v tomto telefonu. Vyčištění dat prohlížeče je smaže,
+      proto si je občas zazálohujte do souboru — záloha obsahuje hlavičku, obrázky,
+      zákazníky, ceník, číselné řady i celý archiv faktur.</p>
+    <div class="btns">
+      <button class="btn" type="button" id="bZalohuj">Zálohovat do souboru</button>
+      <button class="btn" type="button" id="bObnov">Obnovit ze zálohy</button>
+      <input type="file" id="f-zaloha" accept=".json,application/json" hidden>
+    </div>
+    <div class="btns">
+      <button class="btn small ghost" type="button" id="bSmazVse">Smazat všechna data</button>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<div class="bar noprint">
+  <div class="total" id="barTotal">0 Kč<small>0 položek</small></div>
+  <button class="btn" type="button" id="bNahled">Doklad</button>
+  <button class="btn" type="button" id="bTisk">Tisk</button>
+  <button class="btn primary" type="button" id="bVystav">Vystavit</button>
+</div>
+
+<script src="dialog.js"></script>
+<script src="penize.js"></script>
+<script src="ulozeni.js"></script>
+<script src="cislovani.js"></script>
+<script src="faktura.js"></script>
+<script src="doklad.js"></script>
+<script src="ares.js"></script>
+<script src="hlas.js"></script>
+<script src="polozky.js"></script>
+<script src="zakaznici.js"></script>
+<script src="archiv.js"></script>
+<script src="nastaveni.js"></script>
+<script src="app.js"></script>
+<script>
+// Offline vrstva. Bez ní by aplikace bez signálu nenaskočila.
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () { /* běží i bez ní */ });
+  });
+}
+</script>
+</body>
+</html>
