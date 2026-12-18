@@ -170,8 +170,18 @@ table.pol .num{text-align:right;font-variant-numeric:tabular-nums;white-space:no
 .podpis .line{border-top:1px solid #000;padding-top:4px;font-size:11px;color:#555}
 .podpis .space{height:85px}
 
+/* Patička se opakuje na každé tištěné straně — list bez čísla faktury
+   je při rozdělení dokladu k nepoznání. Na obrazovce není vidět. */
+.tisk-paticka{display:none}
+
 @media print{
   @page{size:A4;margin:14mm}
+  body{padding-bottom:10mm}
+  .tisk-paticka{
+    display:block;position:fixed;bottom:0;left:0;right:0;
+    font-size:9px;color:#555;border-top:1px solid #ccc;padding-top:2px;
+    display:flex;justify-content:space-between;
+  }
   :root{padding:0}
   body{background:#fff}
   header.top,nav,.bar,.noprint{display:none !important}

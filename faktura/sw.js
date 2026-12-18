@@ -6,7 +6,7 @@
  * Při každé nové verzi aplikace je nutné zvýšit VERZE — tím se stará
  * uložená kopie zahodí a stáhne se nová.
  */
-const VERZE = 'faktura-v2.4.0';
+const VERZE = 'faktura-v2.5.0';
 
 const SOUBORY = [
   './',

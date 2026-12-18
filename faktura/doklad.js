@@ -139,11 +139,20 @@
     </div>`;
   }
 
+  /** Opakuje se na každé tištěné straně, aby šel list identifikovat. */
+  function tiskovaPaticka(f) {
+    const cis = App.cislovani.plne(f.cislo, f.cisloHotovost);
+    return `<div class="tisk-paticka">
+      <span>Faktura ${P.esc(cis || '(nevystavená)')} · ${P.esc(f.dodavatel.jmeno)}</span>
+      <span>${P.esc(f.odberatel.jmeno)}</span>
+    </div>`;
+  }
+
   /** Vykreslí doklad do zadaného prvku. */
   function vykresli(cil, f) {
     const obrazky = App.ulozeni.obrazky();
     cil.innerHTML = hlavicka(f, obrazky) + strany(f) + udaje(f)
-      + tabulka(f) + soucty(f) + paticka(f, obrazky);
+      + tabulka(f) + soucty(f) + paticka(f, obrazky) + tiskovaPaticka(f);
   }
 
   App.doklad = { zDraftu: zDraftu, vykresli: vykresli };

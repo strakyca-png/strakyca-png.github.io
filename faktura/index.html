@@ -7,6 +7,8 @@
 <meta name="description" content="Fakturace pro pilu. Funguje bez signálu.">
 <meta name="claude:search" content="Fakturační aplikace pro malou pilu, která funguje i bez připojení k internetu. Vystavíte fakturu se seznamem položek, vytisknete ji a uložíte do archivu; stálí odběratelé a časté položky se vyplní jedním klepnutím. Číslo faktury se přiděluje až při vystavení, částky se počítají v haléřích. Podobá se jednoduchým fakturačním programům pro živnostníky, ale všechna data zůstávají v telefonu.">
 <meta name="theme-color" content="#8a5a20">
+<!-- Při vydání nové verze zvyšte i VERZE v sw.js, jinak si telefon nechá starou kopii. -->
+<meta name="verze" content="2.5.0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -197,6 +199,11 @@
     <div class="btns">
       <button class="btn small ghost" type="button" id="bSmazVse">Smazat všechna data</button>
     </div>
+  </div>
+
+  <div class="card">
+    <h2>O aplikaci</h2>
+    <p class="note" id="oAplikaci"></p>
   </div>
 </section>
 

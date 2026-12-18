@@ -164,7 +164,39 @@
 
   /* ---------- start ---------- */
 
+  /**
+   * Když něco spadne, nesmí zůstat prázdná bílá stránka bez vysvětlení.
+   * Uživatel u zákazníka potřebuje vědět, že má psát na papír, ne klikat.
+   */
+  function hlidejPady() {
+    function nahlas(popis) {
+      try {
+        varuj('Něco se v aplikaci pokazilo: ' + popis
+          + ' — zavřete ji a otevřete znovu. Pokud to bude pokračovat, '
+          + 'vystavte fakturu jinak a napište mi, co tu stojí.');
+      } catch (e) { /* ani hlášení už nesmí shodit víc */ }
+    }
+    window.addEventListener('error', function (u) {
+      nahlas((u && u.message) || 'neznámá chyba');
+    });
+    window.addEventListener('unhandledrejection', function (u) {
+      const d = u && u.reason;
+      nahlas((d && d.message) || String(d || 'neznámá chyba'));
+    });
+  }
+
+  function oAplikaci() {
+    const meta = document.querySelector('meta[name="verze"]');
+    const verze = meta ? meta.getAttribute('content') : '?';
+    const kde = location.protocol === 'file:' ? 'otevřeno ze souboru' : location.host;
+    const offline = ('serviceWorker' in navigator) ? 'ano' : 'neumí tenhle prohlížeč';
+    $('oAplikaci').textContent =
+      'Verze ' + verze + ' · ' + kde + ' · provoz bez signálu: ' + offline
+      + ' · ' + App.penize.faktur(App.ulozeni.faktury().length) + ' v archivu';
+  }
+
   function start() {
+    hlidejPady();
     if (!App.ulozeni.dostupne()) {
       varuj('Tenhle prohlížeč nesmí nic ukládat — nejspíš anonymní okno nebo '
         + 'zakázaná data stránek. Fakturu vystavíte a vytisknete, ale po zavření '
@@ -205,6 +237,7 @@
     });
 
     vazby();
+    oAplikaci();
     $('hdrCislo').textContent = 'rozepsaná';
     prepocti();
   }
