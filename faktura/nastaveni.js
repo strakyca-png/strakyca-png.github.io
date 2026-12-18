@@ -14,7 +14,11 @@
     const n = App.ulozeni.nastaveni();
     POLE.forEach(function (klic) {
       const prvek = document.getElementById('dod_' + klic);
-      if (prvek) prvek.value = n[klic] || '';
+      if (!prvek) return;
+      prvek.value = n[klic] || '';
+      // Hlavička se ukládá průběžně. Spoléhat jen na tlačítko znamenalo,
+      // že vyplněné údaje po přepnutí záložky tiše zmizely.
+      prvek.addEventListener('input', function () { ulozZFormulare(); });
     });
     vykresliObrazky();
   }

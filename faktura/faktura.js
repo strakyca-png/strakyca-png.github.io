@@ -27,6 +27,40 @@
     return { popis: '', mnozstvi: '1', mj: 'ks', cena: '' };
   }
 
+  /**
+   * Srovná načtený doklad do použitelného tvaru.
+   * Data z paměti prohlížeče ani ze zálohy nejsou zaručeně v pořádku —
+   * bez tohohle by se poškozený záznam propsal do polí jako "undefined".
+   */
+  function srovnej(cokoli) {
+    const zaklad = novy();
+    if (!cokoli || typeof cokoli !== 'object') return zaklad;
+
+    const d = {};
+    ['odbJmeno', 'odbAdresa', 'odbIco', 'poznamka'].forEach(function (k) {
+      d[k] = typeof cokoli[k] === 'string' ? cokoli[k] : '';
+    });
+    ['vystaveno', 'plneni', 'splatnost'].forEach(function (k) {
+      d[k] = /^\d{4}-\d{2}-\d{2}$/.test(cokoli[k]) ? cokoli[k] : zaklad[k];
+    });
+    d.uhrada = (cokoli.uhrada === 'převodem') ? 'převodem' : 'hotově';
+    d.zaokrouhlit = cokoli.zaokrouhlit !== false;
+
+    const polozky = Array.isArray(cokoli.polozky) ? cokoli.polozky : [];
+    d.polozky = polozky
+      .filter(function (p) { return p && typeof p === 'object'; })
+      .map(function (p) {
+        return {
+          popis: typeof p.popis === 'string' ? p.popis : '',
+          mnozstvi: (p.mnozstvi === 0 || p.mnozstvi) ? String(p.mnozstvi) : '1',
+          mj: typeof p.mj === 'string' && p.mj ? p.mj : 'ks',
+          cena: (p.cena === 0 || p.cena) ? String(p.cena) : ''
+        };
+      });
+    if (!d.polozky.length) d.polozky = [prazdnaPolozka()];
+    return d;
+  }
+
   /* ---------- výpočty ---------- */
 
   /** Mezisoučet v haléřích. */
@@ -59,6 +93,7 @@
     const polozky = vyplnenePolozky(doklad);
     if (!polozky.length) throw new Error('Faktura nemá žádnou položku.');
     if (!String(doklad.odbJmeno).trim()) throw new Error('Chybí jméno odběratele.');
+    if (!String(doklad.vystaveno).trim()) throw new Error('Chybí datum vystavení.');
 
     const hotove = doklad.uhrada === 'hotově';
     // Stav řad si schováme: když uložení selže, číslo musíme vrátit zpátky,
@@ -146,6 +181,7 @@
 
   App.faktura = {
     novy: novy,
+    srovnej: srovnej,
     prazdnaPolozka: prazdnaPolozka,
     mezisoucet: mezisoucet,
     celkem: celkem,

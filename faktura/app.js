@@ -15,6 +15,9 @@
       $('s-' + n).hidden = (n !== jmeno);
       $('t-' + n).setAttribute('aria-selected', String(n === jmeno));
     });
+    // Odchodem z dokladu přestává platit, že se dívám na fakturu z archivu.
+    // Bez tohohle by Tisk později vytiskl ji místo rozepsané faktury.
+    if (jmeno !== 'nahled') zArchivu = false;
     if (jmeno === 'nahled' && !bezPrekresleni) nahled();
     if (jmeno === 'archiv') App.archiv.vykresli();
     // Hlavička smí hlásit „rozepsaná" jen mimo doklad z archivu, jinak by
@@ -145,10 +148,7 @@
 
   function start() {
     App.ulozeni.prevedStaraData();
-    doklad = App.ulozeni.draft() || App.faktura.novy();
-    if (!Array.isArray(doklad.polozky) || !doklad.polozky.length) {
-      doklad.polozky = [App.faktura.prazdnaPolozka()];
-    }
+    doklad = App.faktura.srovnej(App.ulozeni.draft());
 
     document.getElementById('mj-volby').innerHTML =
       App.polozky.MJ.map(function (m) { return '<option value="' + m + '">'; }).join('');
@@ -206,7 +206,9 @@
       'bNahled': function () { prepni('nahled'); },
       'bVystav': vystav,
       'bTisk': function () {
-        if (!zArchivu) nahled();
+        // Na doklad se musí i přepnout: skrytá záložka se vytiskne jako
+        // prázdný papír, protože tiskový styl skryté sekce nekreslí.
+        prepni('nahled', zArchivu);
         setTimeout(function () {
           try {
             window.print();
