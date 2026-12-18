@@ -12,13 +12,39 @@
 
   function init(kopiruj) { naKopii = kopiruj || function () {}; }
 
+  /** Hledá v čísle, jménu odběratele i datu — podle toho, co si člověk pamatuje. */
+  function odpovida(f, hledane) {
+    if (!hledane) return true;
+    const sklad = [
+      f.cislo, f.cisloHotovost, f.odberatel.jmeno, f.odberatel.ico,
+      f.vystaveno, P.den(f.vystaveno), f.uhrada
+    ].join(' ').toLowerCase();
+    return hledane.toLowerCase().split(/\s+/).every(function (slovo) {
+      return sklad.includes(slovo);
+    });
+  }
+
   function vykresli() {
     const box = document.getElementById('archiv');
-    const faktury = App.ulozeni.faktury();
+    const poleHledat = document.getElementById('hledat');
+    const hledane = poleHledat ? poleHledat.value.trim() : '';
+    const vsechny = App.ulozeni.faktury();
+    const faktury = vsechny.filter(function (f) { return odpovida(f, hledane); });
+    const pocet = document.getElementById('archivPocet');
     box.innerHTML = '';
 
-    if (!faktury.length) {
+    if (!vsechny.length) {
+      if (pocet) pocet.textContent = '';
       box.innerHTML = '<p class="note">Zatím jste nevystavili žádnou fakturu. Vystavené se ukládají sem.</p>';
+      return;
+    }
+    if (pocet) {
+      pocet.textContent = hledane
+        ? 'Odpovídá ' + P.faktur(faktury.length) + ' z celkových ' + vsechny.length + '.'
+        : 'Celkem ' + P.faktur(vsechny.length) + '.';
+    }
+    if (!faktury.length) {
+      box.innerHTML = '<p class="note">Nic takového v archivu není.</p>';
       return;
     }
 

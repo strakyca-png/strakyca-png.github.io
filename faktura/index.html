@@ -15,6 +15,8 @@
 <body>
 <div class="wrap">
 
+<p id="varovani" class="varovani noprint" hidden></p>
+
 <header class="top">
   <p class="title">Faktura <span id="hdrCislo"></span></p>
   <nav role="tablist">
@@ -100,6 +102,8 @@
       </div>
     </div>
 
+    <p id="datumPozn" class="note"></p>
+
     <label for="poznamka">Poznámka</label>
     <span class="sfield">
       <textarea id="poznamka" placeholder="Rozměry, dohoda o odvozu, …"></textarea>
@@ -129,6 +133,9 @@
 <section id="s-archiv" hidden>
   <div class="card">
     <h2>Vystavené faktury</h2>
+    <label for="hledat">Hledat</label>
+    <input id="hledat" type="search" placeholder="číslo, jméno odběratele nebo datum">
+    <p id="archivPocet" class="note"></p>
     <div id="archiv"></div>
   </div>
 </section>
@@ -220,6 +227,14 @@
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('sw.js').catch(function () { /* běží i bez ní */ });
+  });
+  // Po nasazení nové verze se stránka načte znovu sama, jinak by uživatel
+  // zůstal na staré kopii až do druhého spuštění.
+  var jizPrenacteno = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (jizPrenacteno) return;
+    jizPrenacteno = true;
+    location.reload();
   });
 }
 </script>

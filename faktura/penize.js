@@ -86,6 +86,13 @@
     return n + ' položek';
   }
 
+  /** Skloňování: 1 faktura, 2–4 faktury, 5+ faktur. */
+  function faktur(n) {
+    if (n === 1) return '1 faktura';
+    if (n >= 2 && n <= 4) return n + ' faktury';
+    return n + ' faktur';
+  }
+
   App.penize = {
     naHalere: naHalere,
     cislo: cislo,
@@ -97,6 +104,7 @@
     dnes: dnes,
     den: den,
     esc: esc,
-    polozek: polozek
+    polozek: polozek,
+    faktur: faktur
   };
 })(window.App = window.App || {});

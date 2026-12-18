@@ -63,6 +63,13 @@
     doklad.zaokrouhlit = $('zaokrouhlit').checked;
   }
 
+  /** Trvalé varování nahoře — pro věci, které si uživatel musí všimnout. */
+  function varuj(text) {
+    const e = $('varovani');
+    e.textContent = text || '';
+    e.hidden = !text;
+  }
+
   function prepocti() {
     sesbirej();
     const pocet = App.faktura.vyplnenePolozky(doklad).length;
@@ -72,7 +79,18 @@
       + (doklad.uhrada === 'hotově' ? ' (' + App.cislovani.nahledHotovost() + ')' : '');
     $('pristiCislo').textContent = pristi;
     $('pristiCisloPole').value = pristi + ' — po vystavení';
-    App.ulozeni.ulozDraft(doklad);
+
+    // Splatnost před vystavením je skoro vždy překlep.
+    const datumSpatne = doklad.vystaveno && doklad.splatnost
+      && doklad.splatnost < doklad.vystaveno;
+    $('datumPozn').textContent = datumSpatne
+      ? 'Splatnost je dřív než datum vystavení — překlep?' : '';
+    $('datumPozn').className = 'note' + (datumSpatne ? ' err' : '');
+
+    if (!App.ulozeni.ulozDraft(doklad)) {
+      varuj('Rozepsanou fakturu se nedaří uložit: ' + App.ulozeni.chyba()
+        + ' Dokud to nespravíte, po zavření stránky o ni přijdete.');
+    }
   }
 
   /* ---------- odběratel ---------- */
@@ -147,6 +165,11 @@
   /* ---------- start ---------- */
 
   function start() {
+    if (!App.ulozeni.dostupne()) {
+      varuj('Tenhle prohlížeč nesmí nic ukládat — nejspíš anonymní okno nebo '
+        + 'zakázaná data stránek. Fakturu vystavíte a vytisknete, ale po zavření '
+        + 'se neuloží nic: ani archiv, ani zákazníci, ani číselné řady.');
+    }
     App.ulozeni.prevedStaraData();
     doklad = App.faktura.srovnej(App.ulozeni.draft());
 
@@ -233,6 +256,7 @@
     $('f-zaloha').addEventListener('change', function () {
       App.nastaveni.obnovZeSouboru(this);
     });
+    $('hledat').addEventListener('input', function () { App.archiv.vykresli(); });
     $('t-nahled').addEventListener('click', function () { zArchivu = false; });
   }
 

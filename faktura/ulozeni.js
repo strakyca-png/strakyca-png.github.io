@@ -30,6 +30,24 @@
 
   let posledniChyba = '';
 
+  /** Umí tenhle prohlížeč vůbec něco uložit? V anonymním okně nemusí. */
+  function dostupne() {
+    try {
+      const zkouska = 'pila.v2.zkouska';
+      localStorage.setItem(zkouska, '1');
+      localStorage.removeItem(zkouska);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /** Obrázek smí být jen obrázek — ze zálohy může přijít cokoliv. */
+  function ciskyObrazek(hodnota) {
+    return (typeof hodnota === 'string' && /^data:image\/(png|jpeg|gif|webp);base64,/.test(hodnota))
+      ? hodnota : '';
+  }
+
   function cti(klic, vychozi) {
     try {
       const v = localStorage.getItem(klic);
@@ -57,16 +75,31 @@
   function nastaveni()            { return Object.assign({}, VYCHOZI_NASTAVENI, cti(K.nastaveni, {})); }
   function ulozNastaveni(n)       { return zapis(K.nastaveni, n); }
 
-  function obrazky()              { return cti(K.obrazky, { logo: '', razitko: '', podpis: '' }); }
+  function obrazky() {
+    const o = cti(K.obrazky, {});
+    return {
+      logo: ciskyObrazek(o && o.logo),
+      razitko: ciskyObrazek(o && o.razitko),
+      podpis: ciskyObrazek(o && o.podpis)
+    };
+  }
   function ulozObrazky(o)         { return zapis(K.obrazky, o); }
 
-  function zakaznici()            { return cti(K.zakaznici, []); }
+  function zakaznici()            { const z = cti(K.zakaznici, []); return Array.isArray(z) ? z : []; }
   function ulozZakazniky(z)       { return zapis(K.zakaznici, z); }
 
-  function cenik()                { return cti(K.cenik, []); }
+  function cenik()                { const c = cti(K.cenik, []); return Array.isArray(c) ? c : []; }
   function ulozCenik(c)           { return zapis(K.cenik, c); }
 
-  function faktury()              { return cti(K.faktury, []); }
+  function faktury() {
+    const f = cti(K.faktury, []);
+    if (!Array.isArray(f)) return [];
+    // Poškozený nebo cizí záznam do archivu nepustíme, jinak by shodil výpis.
+    return f.filter(function (x) {
+      return x && typeof x === 'object' && x.id && x.cislo
+        && x.dodavatel && x.odberatel && Array.isArray(x.polozky);
+    });
+  }
   function ulozFaktury(f)         { return zapis(K.faktury, f); }
 
   function draft()                { return cti(K.draft, null); }
@@ -98,11 +131,21 @@
     if (!data || data.format !== 'faktura-pila') return 0;
     if (Number(data.verze) === 1) return obnovV1(data);
 
+    // Ze zálohy může přijít cokoliv — bereme jen to, co má správný tvar.
+    const obr = data.obrazky || {};
     let n = 0;
     const casti = [
-      [K.nastaveni, data.nastaveni], [K.obrazky, data.obrazky],
-      [K.zakaznici, data.zakaznici], [K.cenik, data.cenik],
-      [K.rady, data.rady], [K.faktury, data.faktury], [K.draft, data.draft]
+      [K.nastaveni, (data.nastaveni && typeof data.nastaveni === 'object') ? data.nastaveni : null],
+      [K.obrazky, {
+        logo: ciskyObrazek(obr.logo),
+        razitko: ciskyObrazek(obr.razitko),
+        podpis: ciskyObrazek(obr.podpis)
+      }],
+      [K.zakaznici, Array.isArray(data.zakaznici) ? data.zakaznici : null],
+      [K.cenik, Array.isArray(data.cenik) ? data.cenik : null],
+      [K.rady, (data.rady && typeof data.rady === 'object') ? data.rady : null],
+      [K.faktury, Array.isArray(data.faktury) ? data.faktury : null],
+      [K.draft, (data.draft && typeof data.draft === 'object') ? data.draft : null]
     ];
     for (const [klic, hodnota] of casti) {
       if (hodnota === undefined || hodnota === null) continue;
@@ -164,6 +207,7 @@
     zaloha: zaloha, obnov: obnov,
     prevedStaraData: prevedStaraData,
     smazVse: smazVse,
+    dostupne: dostupne,
     chyba: function () { return posledniChyba; }
   };
 })(window.App = window.App || {});

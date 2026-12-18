@@ -99,7 +99,16 @@
     // Stav řad si schováme: když uložení selže, číslo musíme vrátit zpátky,
     // jinak by v řadě zůstala díra po faktuře, která nikdy nevznikla.
     const radyPred = App.cislovani.snimek();
-    const cisla = App.cislovani.pridel(hotove);
+    const vsechny = App.ulozeni.faktury();
+
+    // Pojistka proti dvojímu použití čísla: kdyby aplikace běžela ve dvou
+    // oknech najednou, mohla by obě dostat stejné. Raději přeskočíme dál.
+    let cisla = App.cislovani.pridel(hotove);
+    let pokusy = 0;
+    while (vsechny.some(function (f) { return f.cislo === cisla.cislo; }) && pokusy < 50) {
+      cisla = App.cislovani.pridel(hotove);
+      pokusy++;
+    }
 
     const ulozena = {
       id: 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
@@ -137,7 +146,6 @@
       vytvoreno: new Date().toISOString()
     };
 
-    const vsechny = App.ulozeni.faktury();
     vsechny.unshift(ulozena);
     if (!App.ulozeni.ulozFaktury(vsechny)) {
       // Důvod si musíme přečíst dřív, než ho přepíše úspěšný zápis
