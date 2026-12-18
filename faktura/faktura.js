@@ -140,8 +140,11 @@
     const vsechny = App.ulozeni.faktury();
     vsechny.unshift(ulozena);
     if (!App.ulozeni.ulozFaktury(vsechny)) {
+      // Důvod si musíme přečíst dřív, než ho přepíše úspěšný zápis
+      // při vracení čísla zpátky do řady.
+      const duvod = App.ulozeni.chyba() || 'Fakturu se nepodařilo uložit.';
       App.cislovani.vratZpet(radyPred);
-      throw new Error(App.ulozeni.chyba() || 'Fakturu se nepodařilo uložit.');
+      throw new Error(duvod);
     }
     return ulozena;
   }
