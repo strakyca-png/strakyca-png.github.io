@@ -64,6 +64,16 @@
     return { cislo: formatHlavni(h.rok, h.n), cisloHotovost: cisloHotovost };
   }
 
+  /** Stav obou řad před přidělením — pro případ, že uložení faktury selže. */
+  function snimek() {
+    return App.ulozeni.rady();
+  }
+
+  /** Vrátí řady do stavu před přidělením. Číslo se tím uvolní zpátky. */
+  function vratZpet(stav) {
+    App.ulozeni.ulozRady(stav);
+  }
+
   /** '202603' + '501' → '202603 (501)' */
   function plne(cislo, cisloHotovost) {
     if (!cislo) return '';
@@ -74,6 +84,8 @@
     nahledHlavni: nahledHlavni,
     nahledHotovost: nahledHotovost,
     pridel: prideL,
+    snimek: snimek,
+    vratZpet: vratZpet,
     plne: plne
   };
 })(window.App = window.App || {});

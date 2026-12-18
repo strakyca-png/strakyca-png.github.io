@@ -17,6 +17,9 @@
     });
     if (jmeno === 'nahled' && !bezPrekresleni) nahled();
     if (jmeno === 'archiv') App.archiv.vykresli();
+    // Hlavička smí hlásit „rozepsaná" jen mimo doklad z archivu, jinak by
+    // u vystavené faktury přepsala její číslo.
+    if (jmeno !== 'nahled') $('hdrCislo').textContent = 'rozepsaná';
     window.scrollTo(0, 0);
   }
 
@@ -25,6 +28,7 @@
     sesbirej();
     App.doklad.vykresli($('doklad'), App.doklad.zDraftu(doklad, App.ulozeni.nastaveni()));
     $('dokladZdroj').textContent = 'Rozepsaná faktura — číslo dostane až po vystavení.';
+    $('hdrCislo').textContent = 'rozepsaná';
   }
 
   /* ---------- formulář ---------- */
@@ -65,7 +69,6 @@
       + (doklad.uhrada === 'hotově' ? ' (' + App.cislovani.nahledHotovost() + ')' : '');
     $('pristiCislo').textContent = pristi;
     $('pristiCisloPole').value = pristi + ' — po vystavení';
-    $('hdrCislo').textContent = 'rozepsaná';
     App.ulozeni.ulozDraft(doklad);
   }
 
@@ -179,6 +182,7 @@
     });
 
     vazby();
+    $('hdrCislo').textContent = 'rozepsaná';
     prepocti();
   }
 

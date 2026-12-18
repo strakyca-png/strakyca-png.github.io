@@ -45,8 +45,6 @@
   /** Položky, které mají co ukázat — prázdné řádky se na doklad netisknou. */
   function vyplnenePolozky(doklad) {
     return (doklad.polozky || []).filter(function (p) {
-      return String(p.popis).trim() || P.naHalere(p.cena) || P.cislo(p.mnozstvi) !== 1;
-    }).filter(function (p) {
       return String(p.popis).trim() || P.naHalere(p.cena);
     });
   }
@@ -63,6 +61,9 @@
     if (!String(doklad.odbJmeno).trim()) throw new Error('Chybí jméno odběratele.');
 
     const hotove = doklad.uhrada === 'hotově';
+    // Stav řad si schováme: když uložení selže, číslo musíme vrátit zpátky,
+    // jinak by v řadě zůstala díra po faktuře, která nikdy nevznikla.
+    const radyPred = App.cislovani.snimek();
     const cisla = App.cislovani.pridel(hotove);
 
     const ulozena = {
@@ -104,6 +105,7 @@
     const vsechny = App.ulozeni.faktury();
     vsechny.unshift(ulozena);
     if (!App.ulozeni.ulozFaktury(vsechny)) {
+      App.cislovani.vratZpet(radyPred);
       throw new Error(App.ulozeni.chyba() || 'Fakturu se nepodařilo uložit.');
     }
     return ulozena;
